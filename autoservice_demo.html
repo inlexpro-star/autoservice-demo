@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AutoService</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f0f2f5; padding: 10px; max-width: 400px; margin: 0 auto;
+  }
+  .top-bar {
+    display: flex; background: #fff; border-radius: 12px; margin-bottom: 12px; overflow: hidden;
+  }
+  .top-tab {
+    flex: 1; padding: 12px; text-align: center; font-size: 14px; font-weight: 500;
+    color: #888; border: none; background: none; cursor: pointer;
+  }
+  .top-tab.active { color: #1a6fc4; background: #f0f6ff; }
+
+  .app { display: none; background: #fff; border-radius: 16px; overflow: hidden; }
+  .app.active { display: block; }
+
+  .page { display: none; padding: 16px; }
+  .page.active { display: block; }
+
+  .title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: #888; margin-bottom: 12px; }
+
+  .card {
+    background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 14px;
+    margin-bottom: 10px;
+  }
+  .car-card {
+    background: linear-gradient(135deg, #1a6fc4, #0d4fa0);
+    border-radius: 12px; padding: 16px; color: white; margin-bottom: 10px;
+  }
+  .btn {
+    background: #1a6fc4; color: white; border: none; border-radius: 8px;
+    padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer;
+    display: inline-block; text-align: center;
+  }
+  .btn-small {
+    background: #1a6fc4; color: white; border: none; border-radius: 6px;
+    padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .btn-outline {
+    background: #fff; color: #1a6fc4; border: 1px solid #1a6fc4;
+    border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: 500; cursor: pointer;
+  }
+  .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+  .action-box {
+    background: #f7f8fa; border: 1px solid #eee; border-radius: 12px;
+    padding: 16px 12px; text-align: center; cursor: pointer;
+  }
+  .nav { display: flex; border-top: 1px solid #f0f0f0; background: #fff; }
+  .nav-item { flex: 1; text-align: center; padding: 10px 4px; cursor: pointer; }
+  .nav-item.active { color: #1a6fc4; }
+
+  .tag { display: inline-block; font-size: 11px; padding: 3px 8px; border-radius: 20px;
+    background: #f0f6ff; color: #1a6fc4; font-weight: 500; margin: 2px; }
+
+  .modal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    align-items: flex-end; justify-content: center; z-index: 100;
+  }
+  .modal.show { display: flex; }
+  .modal-box {
+    background: #fff; border-radius: 20px 20px 0 0; padding: 20px;
+    width: 100%; max-width: 400px; max-height: 90vh; overflow-y: auto;
+  }
+  .form-row { margin-bottom: 12px; }
+  .form-label { font-size: 13px; font-weight: 600; margin-bottom: 4px; display: block; }
+  .form-input, .form-select {
+    width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 10px;
+    font-size: 15px;
+  }
+  .chip-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+  .chip {
+    text-align: center; padding: 8px 4px; border: 1px solid #ddd; border-radius: 10px;
+    cursor: pointer; font-size: 12px; background: #fff;
+  }
+  .chip.selected { background: #1a6fc4; color: white; border-color: #1a6fc4; }
+  .chip.busy { opacity: 0.4; background: #f0f0f0; cursor: not-allowed; }
+
+  .time-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #1a1a1a; color: white; padding: 10px 20px; border-radius: 20px;
+    font-size: 13px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 200;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- TABS -->
+<div class="top-bar">
+  <button class="top-tab active" id="tab-client" onclick="showApp('client')">👤 Автовладелец</button>
+  <button class="top-tab" id="tab-sto" onclick="showApp('sto')">🔧 Владелец СТО</button>
+</div>
+
+<!-- CLIENT -->
+<div class="app active" id="app-client">
+
+  <!-- HOME -->
+  <div class="page active" id="page-c-home">
+    <div class="title">Привет, Роман 👋</div>
+    <div class="subtitle">Петропавловск-Камчатский</div>
+
+    <div class="car-card">
+      <div style="font-size:16px;font-weight:600;">Toyota Land Cruiser 200</div>
+      <div style="font-size:11px;opacity:0.7;margin-top:2px;">VIN: JT3HN86R···2021</div>
+      <div style="display:flex;gap:16px;margin-top:12px;">
+        <div style="font-size:11px;opacity:0.7;">Пробег<div style="font-size:14px;font-weight:600;opacity:1;">87 420 км</div></div>
+        <div style="font-size:11px;opacity:0.7;">След. ТО<div style="font-size:14px;font-weight:600;opacity:1;">90 000 км</div></div>
+        <div style="font-size:11px;opacity:0.7;">Страховка<div style="font-size:14px;font-weight:600;opacity:1;">до 12.08</div></div>
+      </div>
+    </div>
+
+    <div class="card" style="background:#fff8ec;border-color:#ffd98a;cursor:pointer;" onclick="openBooking('LogAvto', 'пр. Циолковского, 7/2')">
+      <div style="font-size:13px;font-weight:600;color:#7a4f00;">⚠️ Скоро замена масла</div>
+      <div style="font-size:11px;color:#a06a00;margin-top:2px;">Осталось 2 580 км · Записаться?</div>
+    </div>
+
+    <div style="font-size:11px;font-weight:600;color:#aaa;text-transform:uppercase;margin:12px 0 8px;">Что сделать?</div>
+    <div class="action-grid">
+      <div class="action-box" onclick="cPage('search')">
+        <div style="font-size:24px;">📍</div>
+        <div style="font-size:13px;font-weight:600;margin-top:4px;">Найти СТО</div>
+        <div style="font-size:11px;color:#888;">Рядом со мной</div>
+      </div>
+      <div class="action-box" onclick="cPage('auction')">
+        <div style="font-size:24px;">⚡</div>
+        <div style="font-size:13px;font-weight:600;margin-top:4px;">Аукцион</div>
+        <div style="font-size:11px;color:#888;">Назначить цену</div>
+      </div>
+      <div class="action-box" onclick="cPage('history')">
+        <div style="font-size:24px;">📋</div>
+        <div style="font-size:13px;font-weight:600;margin-top:4px;">История</div>
+        <div style="font-size:11px;color:#888;">Все ремонты</div>
+      </div>
+      <div class="action-box" onclick="toast('В разработке')">
+        <div style="font-size:24px;">🧾</div>
+        <div style="font-size:13px;font-weight:600;margin-top:4px;">Чеки</div>
+        <div style="font-size:11px;color:#888;">Документы</div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <div class="nav-item active" onclick="cPage('home')">
+        <div style="font-size:20px;">🏠</div>
+        <div style="font-size:10px;">Главная</div>
+      </div>
+      <div class="nav-item" onclick="cPage('search')">
+        <div style="font-size:20px;">🔍</div>
+        <div style="font-size:10px;">Поиск</div>
+      </div>
+      <div class="nav-item" onclick="cPage('auction')">
+        <div style="font-size:20px;">⚡</div>
+        <div style="font-size:10px;">Аукцион</div>
+      </div>
+      <div class="nav-item" onclick="cPage('history')">
+        <div style="font-size:20px;">📋</div>
+        <div style="font-size:10px;">История</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEARCH -->
+  <div class="page" id="page-c-search">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div>
+        <div class="title">Найти СТО</div>
+        <div class="subtitle">3 сервиса рядом</div>
+      </div>
+      <div style="color:#1a6fc4;font-size:13px;cursor:pointer;font-weight:500;" onclick="cPage('home')">← Назад</div>
+    </div>
+
+    <div class="card" onclick="openBooking('LogAvto', 'пр. Циолковского, 7/2')">
+      <div style="display:flex;justify-content:space-between;">
+        <div>
+          <div style="font-size:15px;font-weight:600;">LogAvto</div>
+          <div style="font-size:12px;color:#888;">📍 1.2 км · пр. Циолковского, 7/2</div>
+        </div>
+        <div style="font-size:13px;font-weight:600;color:#f5a623;">⭐ 4.8</div>
+      </div>
+      <div style="margin-top:8px;">
+        <span class="tag">Замена масла</span>
+        <span class="tag">ТО</span>
+        <span class="tag">Диагностика</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
+        <div style="font-size:13px;">от <b style="color:#1a6fc4;">1 500 ₽</b></div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="tag" style="background:#edfaf3;color:#1a8c5b;">2 окна</span>
+          <button class="btn-small" onclick="openBooking('LogAvto', 'пр. Циолковского, 7/2')">Записаться</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" onclick="openBooking('Авто-град', 'Тундровая, 33')">
+      <div style="display:flex;justify-content:space-between;">
+        <div>
+          <div style="font-size:15px;font-weight:600;">Авто-град</div>
+          <div style="font-size:12px;color:#888;">📍 2.4 км · Тундровая, 33</div>
+        </div>
+        <div style="font-size:13px;font-weight:600;color:#f5a623;">⭐ 4.8</div>
+      </div>
+      <div style="margin-top:8px;">
+        <span class="tag">Кузов</span>
+        <span class="tag">Сварка</span>
+        <span class="tag">ТО</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
+        <div style="font-size:13px;">от <b style="color:#1a6fc4;">2 000 ₽</b></div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="tag" style="background:#fff6e5;color:#b07000;">Завтра</span>
+          <button class="btn-small" onclick="openBooking('Авто-град', 'Тундровая, 33')">Записаться</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" onclick="openBooking('Car House', 'Гастелло, 7к4')">
+      <div style="display:flex;justify-content:space-between;">
+        <div>
+          <div style="font-size:15px;font-weight:600;">Car House</div>
+          <div style="font-size:12px;color:#888;">📍 3.1 км · Гастелло, 7к4</div>
+        </div>
+        <div style="font-size:13px;font-weight:600;color:#f5a623;">⭐ 4.4</div>
+      </div>
+      <div style="margin-top:8px;">
+        <span class="tag">Шиномонтаж</span>
+        <span class="tag">Развал</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
+        <div style="font-size:13px;">от <b style="color:#1a6fc4;">800 ₽</b></div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="tag" style="background:#edfaf3;color:#1a8c5b;">3 окна</span>
+          <button class="btn-small" onclick="openBooking('Car House', 'Гастелло, 7к4')">Записаться</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <div class="nav-item" onclick="cPage('home')">
+        <div style="font-size:20px;">🏠</div><div style="font-size:10px;">Главная</div>
+      </div>
+      <div class="nav-item active" onclick="cPage('search')">
+        <div style="font-size:20px;">🔍</div><div style="font-size:10px;">Поиск</div>
+      </div>
+      <div class="nav-item" onclick="cPage('auction')">
+        <div style="font-size:20px;">⚡</div><div style="font-size:10px;">Аукцион</div>
+      </div>
+      <div class="nav-item" onclick="cPage('history')">
+        <div style="font-size:20px;">📋</div><div style="font-size:10px;">История</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUCTION -->
+  <div class="page" id="page-c-auction">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div>
+        <div class="title">Аукцион</div>
+        <div class="subtitle">СТО торгуются за заказ</div>
+      </div>
+      <div style="color:#1a6fc4;font-size:13px;cursor:pointer;font-weight:500;" onclick="cPage('home')">← Назад</div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+        <div>
+          <div style="font-size:14px;font-weight:600;">Замена масла + фильтр</div>
+          <div style="font-size:12px;color:#888;">Toyota LC200 · Ваша цена: 1 200 ₽</div>
+        </div>
+        <span class="tag" style="background:#edfaf3;color:#1a8c5b;">3 отклика</span>
+      </div>
+      <div style="border-top:1px solid #f0f0f0;padding-top:8px;">
+        <div style="display:flex;justify-content:space-between;padding:6px 0;">
+          <div>
+            <div style="font-size:13px;font-weight:500;">LogAvto</div>
+            <div style="font-size:11px;color:#888;">⭐ 4.8 · 1.2 км</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <div style="font-size:14px;font-weight:700;color:#1a6fc4;">1 300 ₽</div>
+            <button class="btn-small" onclick="toast('✅ Запись подтверждена')">Выбрать</button>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;">
+          <div>
+            <div style="font-size:13px;font-weight:500;">Авто-град</div>
+            <div style="font-size:11px;color:#888;">⭐ 4.8 · 2.4 км</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <div style="font-size:14px;font-weight:700;color:#1a6fc4;">1 500 ₽</div>
+            <button class="btn-small" onclick="toast('✅ Запись подтверждена')">Выбрать</button>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;">
+          <div>
+            <div style="font-size:13px;font-weight:500;">Car House</div>
+            <div style="font-size:11px;color:#888;">⭐ 4.4 · 3.1 км</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <div style="font-size:14px;font-weight:700;color:#1a6fc4;">1 100 ₽</div>
+            <button class="btn-small" onclick="toast('✅ Запись подтверждена')">Выбрать</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <div class="nav-item" onclick="cPage('home')">
+        <div style="font-size:20px;">🏠</div><div style="font-size:10px;">Главная</div>
+      </div>
+      <div class="nav-item" onclick="cPage('search')">
+        <div style="font-size:20px;">🔍</div><div style="font-size:10px;">Поиск</div>
+      </div>
+      <div class="nav-item active" onclick="cPage('auction')">
+        <div style="font-size:20px;">⚡</div><div style="font-size:10px;">Аукцион</div>
+      </div>
+      <div class="nav-item" onclick="cPage('history')">
+        <div style="font-size:20px;">📋</div><div style="font-size:10px;">История</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="page" id="page-c-history">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div>
+        <div class="title">История</div>
+        <div class="subtitle">Toyota LC200 · 5 записей</div>
+      </div>
+      <div style="color:#1a6fc4;font-size:13px;cursor:pointer;font-weight:500;" onclick="cPage('home')">← Назад</div>
+    </div>
+
+    <div style="display:flex;gap:0;background:#f7f8fa;border-radius:10px;overflow:hidden;margin-bottom:12px;">
+      <div style="flex:1;padding:12px;text-align:center;"><div style="font-size:18px;font-weight:700;">5</div><div style="font-size:11px;color:#888;">Ремонтов</div></div>
+      <div style="flex:1;padding:12px;text-align:center;border-left:1px solid #eee;"><div style="font-size:18px;font-weight:700;">32 400 ₽</div><div style="font-size:11px;color:#888;">Потрачено</div></div>
+      <div style="flex:1;padding:12px;text-align:center;border-left:1px solid #eee;"><div style="font-size:18px;font-weight:700;color:#1a8c5b;">+8%</div><div style="font-size:11px;color:#888;">К цене</div></div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f5f5f5;">
+      <div style="width:36px;height:36px;border-radius:50%;background:#f0f6ff;display:flex;align-items:center;justify-content:center;font-size:16px;">🛢️</div>
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:600;">Замена масла и фильтра</div>
+        <div style="font-size:11px;color:#888;">LogAvto · 15 апр 2026</div>
+      </div>
+      <div style="font-size:13px;font-weight:600;">1 800 ₽</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f5f5f5;">
+      <div style="width:36px;height:36px;border-radius:50%;background:#f0f6ff;display:flex;align-items:center;justify-content:center;font-size:16px;">🔧</div>
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:600;">Диагностика двигателя</div>
+        <div style="font-size:11px;color:#888;">Авто-град · 2 мар 2026</div>
+      </div>
+      <div style="font-size:13px;font-weight:600;">2 500 ₽</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f5f5f5;">
+      <div style="width:36px;height:36px;border-radius:50%;background:#f0f6ff;display:flex;align-items:center;justify-content:center;font-size:16px;">🔄</div>
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:600;">Шиномонтаж 4 колеса</div>
+        <div style="font-size:11px;color:#888;">Car House · 10 янв 2026</div>
+      </div>
+      <div style="font-size:13px;font-weight:600;">4 200 ₽</div>
+    </div>
+
+    <div class="nav">
+      <div class="nav-item" onclick="cPage('home')">
+        <div style="font-size:20px;">🏠</div><div style="font-size:10px;">Главная</div>
+      </div>
+      <div class="nav-item" onclick="cPage('search')">
+        <div style="font-size:20px;">🔍</div><div style="font-size:10px;">Поиск</div>
+      </div>
+      <div class="nav-item" onclick="cPage('auction')">
+        <div style="font-size:20px;">⚡</div><div style="font-size:10px;">Аукцион</div>
+      </div>
+      <div class="nav-item active" onclick="cPage('history')">
+        <div style="font-size:20px;">📋</div><div style="font-size:10px;">История</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STO OWNER -->
+<div class="app" id="app-sto">
+
+  <!-- TODAY -->
+  <div class="page active" id="page-s-today">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div>
+        <div class="title">Сегодня</div>
+        <div class="subtitle">Вторник, 20 мая · LogAvto</div>
+      </div>
+      <span class="tag" style="background:#edfaf3;color:#1a8c5b;">Открыто</span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+      <div class="card" style="margin-bottom:0;">
+        <div style="font-size:11px;color:#888;">Записей</div>
+        <div style="font-size:22px;font-weight:700;">4</div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div style="font-size:11px;color:#888;">Выручка</div>
+        <div style="font-size:16px;font-weight:700;">18 400 ₽</div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div style="font-size:11px;color:#888;">Свободно</div>
+        <div style="font-size:22px;font-weight:700;">2</div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div style="font-size:11px;color:#888;">Из аукциона</div>
+        <div style="font-size:22px;font-weight:700;">3</div>
+      </div>
+    </div>
+
+    <div style="font-size:11px;font-weight:600;color:#aaa;text-transform:uppercase;margin:12px 0 8px;">Расписание</div>
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f5f5f5;">
+      <div style="font-size:13px;font-weight:700;color:#1a6fc4;min-width:40px;">10:00</div>
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:600;">Александр · Camry 2019</div>
+        <div style="font-size:11px;color:#888;">Замена масла + фильтр</div>
+      </div>
+      <div style="font-size:13px;font-weight:600;">1 800 ₽</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f5f5f5;">
+      <div style="font-size:13px;font-weight:700;color:#1a6fc4;min-width:40px;">12:00</div>
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:600;">Мария · Kia Rio 2021</div>
+        <div style="font-size:11px;color:#888;">Диагностика</div>
+      </div>
+      <div style="font-size:13px;font-weight:600;">2 500 ₽</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f5f5f5;">
+      <div style="font-size:13px;font-weight:700;color:#1a6fc4;min-width:40px;">16:00</div>
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:600;">Дмитрий · LC200 2018</div>
+        <div style="font-size:11px;color:#888;">Замена колодок · аукцион</div>
+      </div>
+      <div style="font-size:13px;font-weight:600;">8 900 ₽</div>
+    </div>
+
+    <div class="nav">
+      <div class="nav-item active" onclick="sPage('today')">
+        <div style="font-size:20px;">📅</div><div style="font-size:10px;">Сегодня</div>
+      </div>
+      <div class="nav-item" onclick="sPage('bids')">
+        <div style="font-size:20px;">⚡</div><div style="font-size:10px;">Заявки</div>
+      </div>
+      <div class="nav-item" onclick="sPage('clients')">
+        <div style="font-size:20px;">👥</div><div style="font-size:10px;">Клиенты</div>
+      </div>
+      <div class="nav-item" onclick="sPage('stats')">
+        <div style="font-size:20px;">📊</div><div style="font-size:10px;">Аналитика</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BIDS -->
+  <div class="page" id="page-s-bids">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div>
+        <div class="title">Заявки</div>
+        <div class="subtitle">3 новых из аукциона</div>
+      </div>
+      <span class="tag" style="background:#fff6e5;color:#b07000;">3 новых</span>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+        <div>
+          <div style="font-size:14px;font-weight:600;">Замена масла + фильтр</div>
+          <div style="font-size:12px;color:#888;">Toyota LC200 · 87 000 км</div>
+        </div>
+        <span class="tag">2.1 км</span>
+      </div>
+      <div style="font-size:12px;color:#888;line-height:1.6;">
+        Клиент предлагает <b>1 200 ₽</b><br>Среднее: 1 450 ₽
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="btn-small" onclick="toast('✅ Отклик отправлен')">Откликнуться</button>
+        <button class="btn-outline" onclick="toast('Слот забран')">Забрать слот</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+        <div>
+          <div style="font-size:14px;font-weight:600;">Диагностика двигателя</div>
+          <div style="font-size:12px;color:#888;">Kia Sportage 2020 · 54 000 км</div>
+        </div>
+        <span class="tag">3.4 км</span>
+      </div>
+      <div style="font-size:12px;color:#888;line-height:1.6;">
+        Клиент предлагает <b>2 000 ₽</b><br>Среднее: 2 200 ₽
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="btn-small" onclick="toast('✅ Отклик отправлен')">Откликнуться</button>
+        <button class="btn-outline" onclick="toast('Слот забран')">Забрать слот</button>
+      </div>
+    </div>
+
+    <div class="nav">
+      <div class="nav-item" onclick="sPage('today')">
+        <div style="font-size:20px;">📅</div><div style="font-size:10px;">Сегодня</div>
+      </div>
+      <div class="nav-item active" onclick="sPage('bids')">
+        <div style="font-size:20px;">⚡</div><div style="font-size:10px;">Заявки</div>
+      </div>
+      <div class="nav-item" onclick="sPage('clients')">
+        <div style="font-size:20px;">👥</div><div style="font-size:10px;">Клиенты</div>
+      </div>
+      <div class="nav-item" onclick="sPage('stats')">
+        <div style="font-size:20px;">📊</div><div style="font-size:10px;">Аналитика</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLIENTS -->
+  <div class="page" id="page-s-clients">
+    <div class="title">Клиенты</div>
+    <div class="subtitle">47 постоянных</div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:40px;height:40px;border-radius:50%;background:#f0f6ff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#1a6fc4;">АК</div>
+        <div>
+          <div style="font-size:14px;font-weight:600;">Александр Козлов</div>
+          <div style="font-size:12px;color:#888;">Toyota Camry 2019 · 62 000 км</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:0;margin-top:10px;padding-top:10px;border-top:1px solid #f5f5f5;">
+        <div style="flex:1;text-align:center;"><div style="font-size:14px;font-weight:700;">8</div><div style="font-size:11px;color:#888;">Визитов</div></div>
+        <div style="flex:1;text-align:center;border-left:1px solid #f0f0f0;"><div style="font-size:14px;font-weight:700;">34 200 ₽</div><div style="font-size:11px;color:#888;">Потратил</div></div>
+        <div style="flex:1;text-align:center;border-left:1px solid #f0f0f0;"><div style="font-size:14px;font-weight:700;">15 апр</div><div style="font-size:11px;color:#888;">Последний</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:40px;height:40px;border-radius:50%;background:#f0f6ff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#1a6fc4;">МС</div>
+        <div>
+          <div style="font-size:14px;font-weight:600;">Мария Соколова</div>
+          <div style="font-size:12px;color:#888;">Kia Rio 2021 · 31 000 км</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:0;margin-top:10px;padding-top:10px;border-top:1px solid #f5f5f5;">
+        <div style="flex:1;text-align:center;"><div style="font-size:14px;font-weight:700;">3</div><div style="font-size:11px;color:#888;">Визитов</div></div>
+        <div style="flex:1;text-align:center;border-left:1px solid #f0f0f0;"><div style="font-size:14px;font-weight:700;">11 500 ₽</div><div style="font-size:11px;color:#888;">Потратила</div></div>
+        <div style="flex:1;text-align:center;border-left:1px solid #f0f0f0;"><div style="font-size:14px;font-weight:700;">2 мар</div><div style="font-size:11px;color:#888;">Последний</div></div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <div class="nav-item" onclick="sPage('today')">
+        <div style="font-size:20px;">📅</div><div style="font-size:10px;">Сегодня</div>
+      </div>
+      <div class="nav-item" onclick="sPage('bids')">
+        <div style="font-size:20px;">⚡</div><div style="font-size:10px;">Заявки</div>
+      </div>
+      <div class="nav-item active" onclick="sPage('clients')">
+        <div style="font-size:20px;">👥</div><div style="font-size:10px;">Клиенты</div>
+      </div>
+      <div class="nav-item" onclick="sPage('stats')">
+        <div style="font-size:20px;">📊</div><div style="font-size:10px;">Аналитика</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="page" id="page-s-stats">
+    <div class="title">Аналитика</div>
+    <div class="subtitle">Май 2026</div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+      <div class="card" style="margin-bottom:0;"><div style="font-size:11px;color:#888;">Выручка</div><div style="font-size:16px;font-weight:700;">284 000 ₽</div></div>
+      <div class="card" style="margin-bottom:0;"><div style="font-size:11px;color:#888;">Клиентов</div><div style="font-size:22px;font-weight:700;">38</div></div>
+      <div class="card" style="margin-bottom:0;"><div style="font-size:11px;color:#888;">Через приложение</div><div style="font-size:22px;font-weight:700;">62%</div></div>
+      <div class="card" style="margin-bottom:0;"><div style="font-size:11px;color:#888;">Из аукциона</div><div style="font-size:22px;font-weight:700;">24%</div></div>
+    </div>
+
+    <div style="font-size:11px;font-weight:600;color:#aaa;text-transform:uppercase;margin:12px 0 8px;">Загрузка по дням</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+      <div style="font-size:11px;color:#888;width:30px;">Пн</div>
+      <div style="flex:1;background:#f0f2f5;border-radius:4px;height:18px;"><div style="width:90%;height:100%;background:#1a6fc4;border-radius:4px;"></div></div>
+      <div style="font-size:11px;color:#888;">28 400 ₽</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+      <div style="font-size:11px;color:#888;width:30px;">Вт</div>
+      <div style="flex:1;background:#f0f2f5;border-radius:4px;height:18px;"><div style="width:60%;height:100%;background:#1a6fc4;border-radius:4px;"></div></div>
+      <div style="font-size:11px;color:#888;">18 400 ₽</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+      <div style="font-size:11px;color:#888;width:30px;">Ср</div>
+      <div style="flex:1;background:#f0f2f5;border-radius:4px;height:18px;"><div style="width:75%;height:100%;background:#1a6fc4;border-radius:4px;"></div></div>
+      <div style="font-size:11px;color:#888;">22 100 ₽</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+      <div style="font-size:11px;color:#888;width:30px;">Чт</div>
+      <div style="flex:1;background:#f0f2f5;border-radius:4px;height:18px;"><div style="width:50%;height:100%;background:#1a6fc4;border-radius:4px;"></div></div>
+      <div style="font-size:11px;color:#888;">15 200 ₽</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+      <div style="font-size:11px;color:#888;width:30px;">Пт</div>
+      <div style="flex:1;background:#f0f2f5;border-radius:4px;height:18px;"><div style="width:100%;height:100%;background:#1a6fc4;border-radius:4px;"></div></div>
+      <div style="font-size:11px;color:#888;">31 500 ₽</div>
+    </div>
+
+    <div class="nav">
+      <div class="nav-item" onclick="sPage('today')">
+        <div style="font-size:20px;">📅</div><div style="font-size:10px;">Сегодня</div>
+      </div>
+      <div class="nav-item" onclick="sPage('bids')">
+        <div style="font-size:20px;">⚡</div><div style="font-size:10px;">Заявки</div>
+      </div>
+      <div class="nav-item" onclick="sPage('clients')">
+        <div style="font-size:20px;">👥</div><div style="font-size:10px;">Клиенты</div>
+      </div>
+      <div class="nav-item active" onclick="sPage('stats')">
+        <div style="font-size:20px;">📊</div><div style="font-size:10px;">Аналитика</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOOKING MODAL -->
+<div class="modal" id="booking-modal">
+  <div class="modal-box">
+    <div style="font-size:18px;font-weight:700;margin-bottom:16px;">Записаться</div>
+    <div style="background:#f0f6ff;border-radius:10px;padding:12px;margin-bottom:16px;">
+      <div style="font-size:15px;font-weight:600;" id="modal-sto-name">СТО</div>
+      <div style="font-size:12px;color:#888;" id="modal-sto-addr">Адрес</div>
+    </div>
+
+    <div class="form-row">
+      <label class="form-label">Дата</label>
+      <div class="chip-grid">
+        <div class="chip selected" onclick="pickDate(this)">Ср<br><small>21 мая</small></div>
+        <div class="chip" onclick="pickDate(this)">Чт<br><small>22 мая</small></div>
+        <div class="chip" onclick="pickDate(this)">Пт<br><small>23 мая</small></div>
+        <div class="chip" onclick="pickDate(this)">Сб<br><small>24 мая</small></div>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label class="form-label">Время</label>
+      <div class="time-grid">
+        <div class="chip" onclick="pickTime(this)">10:00</div>
+        <div class="chip busy">11:00</div>
+        <div class="chip" onclick="pickTime(this)">12:00</div>
+        <div class="chip" onclick="pickTime(this)">14:00</div>
+        <div class="chip busy">15:00</div>
+        <div class="chip" onclick="pickTime(this)">16:00</div>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label class="form-label">Услуга</label>
+      <select class="form-select" id="service-select">
+        <option value="">Выберите...</option>
+        <option value="Замена масла">Замена масла</option>
+        <option value="ТО">ТО</option>
+        <option value="Диагностика">Диагностика</option>
+        <option value="Шиномонтаж">Шиномонтаж</option>
+        <option value="Тормоза">Тормоза</option>
+      </select>
+    </div>
+
+    <div class="form-row">
+      <label class="form-label">Имя</label>
+      <input type="text" class="form-input" id="client-name" value="Роман">
+    </div>
+
+    <div class="form-row">
+      <label class="form-label">Телефон</label>
+      <input type="tel" class="form-input" id="client-phone" value="+7 999 123-45-67">
+    </div>
+
+    <button class="btn" style="width:100%;margin-top:8px;" onclick="submitBooking()">Подтвердить запись</button>
+  </div>
+</div>
+
+<!-- SUCCESS MODAL -->
+<div class="modal" id="success-modal">
+  <div class="modal-box" style="text-align:center;">
+    <div style="font-size:48px;">✅</div>
+    <div style="font-size:18px;font-weight:700;margin:10px 0;">Запись подтверждена!</div>
+    <div style="font-size:14px;color:#888;margin-bottom:16px;" id="success-details">LogAvto<br>21 мая в 14:00</div>
+    <button class="btn" style="width:100%;" onclick="closeSuccess()">Отлично</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function showApp(role) {
+  document.querySelectorAll('.app').forEach(function(el) { el.classList.remove('active'); });
+  document.querySelectorAll('.top-tab').forEach(function(el) { el.classList.remove('active'); });
+  document.getElementById('app-' + role).classList.add('active');
+  document.getElementById('tab-' + role).classList.add('active');
+}
+
+function cPage(name) {
+  document.querySelectorAll('#app-client .page').forEach(function(el) { el.classList.remove('active'); });
+  document.getElementById('page-c-' + name).classList.add('active');
+}
+
+function sPage(name) {
+  document.querySelectorAll('#app-sto .page').forEach(function(el) { el.classList.remove('active'); });
+  document.getElementById('page-s-' + name).classList.add('active');
+}
+
+function toast(msg) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(function() { el.classList.remove('show'); }, 2500);
+}
+
+function openBooking(sto, addr) {
+  document.getElementById('modal-sto-name').textContent = sto;
+  document.getElementById('modal-sto-addr').textContent = addr;
+  document.getElementById('booking-modal').classList.add('show');
+}
+
+function pickDate(el) {
+  document.querySelectorAll('#booking-modal .chip-grid .chip').forEach(function(c) { c.classList.remove('selected'); });
+  el.classList.add('selected');
+}
+
+function pickTime(el) {
+  if (el.classList.contains('busy')) return;
+  document.querySelectorAll('#booking-modal .time-grid .chip').forEach(function(c) { c.classList.remove('selected'); });
+  el.classList.add('selected');
+}
+
+function submitBooking() {
+  var service = document.getElementById('service-select').value;
+  var name = document.getElementById('client-name').value;
+  var phone = document.getElementById('client-phone').value;
+  var dateEl = document.querySelector('#booking-modal .chip-grid .chip.selected');
+  var timeEl = document.querySelector('#booking-modal .time-grid .chip.selected');
+
+  if (!service) { toast('Выберите услугу'); return; }
+  if (!timeEl) { toast('Выберите время'); return; }
+  if (!name.trim()) { toast('Введите имя'); return; }
+  if (!phone.trim()) { toast('Введите телефон'); return; }
+
+  var sto = document.getElementById('modal-sto-name').textContent;
+  document.getElementById('success-details').innerHTML = sto + '<br>' + dateEl.textContent + ' в ' + timeEl.textContent + '<br>' + service;
+  document.getElementById('booking-modal').classList.remove('show');
+  document.getElementById('success-modal').classList.add('show');
+}
+
+function closeSuccess() {
+  document.getElementById('success-modal').classList.remove('show');
+  toast('Запись сохранена!');
+}
+
+// Close on backdrop
+document.getElementById('booking-modal').addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('show');
+});
+document.getElementById('success-modal').addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('show');
+});
+</script>
+</body>
+</html>
